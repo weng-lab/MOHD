@@ -1,4 +1,3 @@
-import { use } from "react";
 import type { TrackRuntimeContext, TrackTooltipComponent } from "@weng-lab/genomebrowser";
 import { bigBedModule, type BigBedConfig, type BigBedRow } from "@weng-lab/genomebrowser-tracks/bigbed";
 import { bigWigModule, type BigWigConfig } from "@weng-lab/genomebrowser-tracks/bigwig";
@@ -17,47 +16,57 @@ import {
   type TrackTooltipRow,
 } from "@weng-lab/genomebrowser-tracks/shared";
 import { fieldsFor, groupOf, labelOf, type SampleGroups } from "@/common/sampleFields/fields";
-import { MohdTooltipContext } from "./mohdTooltipContext";
+import { OmesList, type OmesDataType } from "@/common/types/globalTypes";
 
 /**
  * Hovering a MOHD track names its sample and the sample's metadata, as a point on the ome's PCA
- * does: the same fields, labeled the same way, under the module's own rows. The metadata comes
- * from the catalog, through MohdTooltipContext.
+ * does: the same fields, labeled the same way, under the module's own rows. The metadata is the
+ * track's own, as the collection files wrote it (see collections/README.md), so it includes any edit
+ * made in the track's settings.
  */
 
-/** The hovered track's sample as a title and rows, or null for a track outside the catalog. */
-function useSampleTooltip(context: TrackRuntimeContext<unknown>) {
-  const info = use(MohdTooltipContext)?.get(context.base.id);
-  if (!info) return null;
+const isOme = (value: string | undefined): value is OmesDataType => OmesList.some((ome) => ome === value);
+
+/** The hovered track's sample as a title and rows, or null for a track that names no MOHD sample. */
+function sampleTooltip({ metadata }: TrackRuntimeContext<unknown>) {
+  const text = (field: string) => {
+    const value = metadata[field];
+    return typeof value === "string" ? value : undefined;
+  };
+
+  const sampleId = text("Sample ID");
+  const ome = text("Ome");
+  if (!sampleId || !isOme(ome)) return null;
 
   const sample: SampleGroups = {
-    sample_id: info.sampleId,
+    sample_id: sampleId,
     // Every sample in the catalog is a participant's: each has a status, which QC material lacks.
     qc: false,
-    site: info.site,
-    status: info.status,
-    sex: info.sex,
-    protocol: info.protocol,
-    age_bin: info.ageBin,
+    site: text("Site"),
+    status: text("Status"),
+    sex: text("Sex"),
+    protocol: text("Protocol"),
+    age_bin: text("Age"),
   };
 
   return {
-    title: info.sampleId,
-    rows: fieldsFor(info.ome).map(({ key, label }): TrackTooltipRow => ({
+    title: sampleId,
+    // The values are labels already, which labelOf keeps as they are; groupOf names a missing one Unknown.
+    rows: fieldsFor(ome).map(({ key, label }): TrackTooltipRow => ({
       label,
       value: labelOf(key, groupOf(key, sample)),
     })),
   };
 }
 
-// The modules' own tooltips, for tracks outside the catalog.
+// The modules' own tooltips, for tracks that name no MOHD sample.
 const BigWigTooltip = bigWigModule.tooltipComponent!;
 const BigBedTooltip = bigBedModule.tooltipComponent!;
 const MethylCTooltip = methylCModule.tooltipComponent!;
 
 /** bigWig's row - the hovered pixel's maximum - then the sample's. */
 const MohdSignalTooltip: TrackTooltipComponent<SignalPoint, BigWigConfig> = (props) => {
-  const sample = useSampleTooltip(props.context);
+  const sample = sampleTooltip(props.context);
   if (!sample) return <BigWigTooltip {...props} />;
 
   return (
@@ -70,7 +79,7 @@ const MohdSignalTooltip: TrackTooltipComponent<SignalPoint, BigWigConfig> = (pro
 
 /** bigBed's rows, with the peak's name moved down from the title to make way for the sample. */
 const MohdPeakTooltip: TrackTooltipComponent<BigBedRow, BigBedConfig> = (props) => {
-  const sample = useSampleTooltip(props.context);
+  const sample = sampleTooltip(props.context);
   if (!sample) return <BigBedTooltip {...props} />;
 
   const { item } = props;
@@ -108,7 +117,7 @@ const METHYLC_CHANNELS: { key: keyof MethylCShowRows; label: string; channel: ke
 ];
 
 const MohdMethylTooltip: TrackTooltipComponent<MethylCTooltipItem, MethylCConfig> = (props) => {
-  const sample = useSampleTooltip(props.context);
+  const sample = sampleTooltip(props.context);
   if (!sample) return <MethylCTooltip {...props} />;
 
   const { item, context } = props;

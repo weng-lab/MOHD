@@ -4,11 +4,12 @@ import { GENCODE_BASIC_TRACK_ID, qualifyMohdTrackId } from "./tracks";
  * Track IDs are the qualified `${collectionId}::${trackId}` form that
  * TrackSelect and the track store use.
  *
- * The session keys carry a version suffix: v1 persisted IDs in a different
- * format, so bumping the key discards saved selections that can no longer
- * resolve instead of silently dropping tracks.
+ * The session keys carry a version suffix. v1 and v2 persisted IDs in older
+ * formats (v2's were `${sampleId}::${filename}`), so bumping the key discards
+ * saved selections that can no longer resolve instead of silently dropping
+ * tracks.
  */
-const SESSION_KEY_VERSION = "v2";
+const SESSION_KEY_VERSION = "v3";
 
 function sessionKey(suffix?: string) {
   return ["mohd-browser-track-select", suffix, SESSION_KEY_VERSION].filter(Boolean).join("-");
@@ -16,32 +17,28 @@ function sessionKey(suffix?: string) {
 
 const GENE_TRACK_IDS = [GENCODE_BASIC_TRACK_ID];
 
-function mohdFileTrackId(sampleId: string, fileSuffix: string) {
-  return qualifyMohdTrackId(`${sampleId}::${sampleId}_${fileSuffix}`);
+/**
+ * A track's ID is its file's name without the extension; a methylation track
+ * takes the sample's stem (see tracks/collections/README.md).
+ */
+function mohdTrackId(sampleId: string, fileName: string) {
+  return qualifyMohdTrackId(`${sampleId}_${fileName}_GRCh38_v0`);
 }
 
 /** Every track a sample has in its ome. */
 function atacTrackIds(sampleId: string) {
-  return [
-    mohdFileTrackId(sampleId, "peaks-FDR5_GRCh38_v0.bigBed"),
-    mohdFileTrackId(sampleId, "peaks-pseudorep_GRCh38_v0.bigBed"),
-    mohdFileTrackId(sampleId, "signal-FC_GRCh38_v0.bigWig"),
-    mohdFileTrackId(sampleId, "signal-pvalue_GRCh38_v0.bigWig"),
-  ];
+  return ["peaks-FDR5", "peaks-pseudorep", "signal-FC", "signal-pvalue"].map((file) => mohdTrackId(sampleId, file));
 }
 
 function rnaTrackIds(sampleId: string) {
-  return [
-    mohdFileTrackId(sampleId, "signal-plus-all_GRCh38_v0.bigWig"),
-    mohdFileTrackId(sampleId, "signal-minus-all_GRCh38_v0.bigWig"),
-    mohdFileTrackId(sampleId, "signal-plus-unique_GRCh38_v0.bigWig"),
-    mohdFileTrackId(sampleId, "signal-minus-unique_GRCh38_v0.bigWig"),
-  ];
+  return ["signal-plus-all", "signal-minus-all", "signal-plus-unique", "signal-minus-unique"].map((file) =>
+    mohdTrackId(sampleId, file)
+  );
 }
 
 function wgbsTrackIds(sampleId: string) {
-  // WGBS rows are grouped per sample (one methylation track covers all context/strand files).
-  return [qualifyMohdTrackId(sampleId)];
+  // One methylation track covers all of a sample's context and strand files.
+  return [mohdTrackId(sampleId, "DNAme")];
 }
 
 // Default sample per ome, shown on first load of its Genome Browser tab and, together, of the
