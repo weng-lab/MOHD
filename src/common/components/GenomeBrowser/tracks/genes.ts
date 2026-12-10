@@ -46,22 +46,11 @@ export function qualifyGeneTrackId(trackId: string) {
 export const GENCODE_BASIC_TRACK_ID = qualifyGeneTrackId("gencode-basic");
 
 export const genesCollection: TrackCollection = {
+  version: 1,
   assembly: hg38.id,
   id: GENES_COLLECTION_ID,
   label: "Genes",
   description: "Gene annotation tracks",
-  views: [
-    {
-      id: "genes",
-      label: "Genes",
-      columns: [
-        { field: "displayName", label: "Name", width: 200 },
-        { field: "release", label: "Release", width: 120 },
-      ],
-      grouping: [],
-      leaf: "displayName",
-    },
-  ],
   tracks: [
     {
       type: "gene",
@@ -80,10 +69,8 @@ export const genesCollection: TrackCollection = {
         tagColors: [{ tag: "MANE_Select", color: "#100e98" }],
         highlightColor: "#3c69e8",
       },
-      metadata: {
-        displayName: getGeneDatasetTitle(gencodeDataset),
-        release: gencodeDataset.release,
-      },
+      // The grid's columns are the metadata keys, after the title.
+      metadata: { Release: gencodeDataset.release },
     },
   ],
 };

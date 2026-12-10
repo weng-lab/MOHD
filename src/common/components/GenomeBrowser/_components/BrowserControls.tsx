@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
-import { Box } from "@mui/material";
+import { Suspense, useState } from "react";
+import { Box, LinearProgress } from "@mui/material";
 import { createTheme, ThemeProvider, type Theme } from "@mui/material/styles";
-import type { BrowserStoreInstance, TrackCollection, TrackStoreInstance } from "@weng-lab/genomebrowser";
-import { ControlToolbar, HighlightDialog, TrackSelect } from "@weng-lab/genomebrowser-ui";
-import type { MohdOme, MohdTrackInfo } from "../tracks";
-import MohdSortDialog from "./MohdSortDialog";
+import type { BrowserStoreInstance, TrackStoreInstance } from "@weng-lab/genomebrowser";
+import { ControlToolbar, HighlightDialog } from "@weng-lab/genomebrowser-ui";
+import type { MohdOme, TrackCollections } from "../tracks";
+import TrackDialogs from "./TrackDialogs";
 
 const ASSEMBLY = "GRCh38";
 
@@ -17,26 +17,31 @@ const toolbarTheme = (theme: Theme) =>
     },
   });
 
+/** Shown while the page's track collections load. It holds no space, so nothing moves when they arrive. */
+function TracksLoading() {
+  return (
+    <Box sx={{ position: "relative", height: 0, width: "100%", maxWidth: 1440, mx: "auto" }}>
+      <LinearProgress aria-label="Loading tracks" sx={{ position: "absolute", top: 4, left: 0, right: 0 }} />
+    </Box>
+  );
+}
+
 export default function BrowserControls({
   browserStore,
   trackStore,
-  collections,
-  mohdTrackInfoById,
+  trackCollections,
   mohdOme,
-  initialTrackIds,
+  sessionStorageKey,
   defaultTrackIds,
   maxTracks,
-  onCommittedTrackIds,
 }: {
   browserStore: BrowserStoreInstance;
   trackStore: TrackStoreInstance;
-  collections: TrackCollection[];
-  mohdTrackInfoById: Map<string, MohdTrackInfo>;
+  trackCollections: Promise<TrackCollections>;
   mohdOme: MohdOme | undefined;
-  initialTrackIds: readonly string[] | undefined;
+  sessionStorageKey: string;
   defaultTrackIds: readonly string[];
   maxTracks: number;
-  onCommittedTrackIds: (trackIds: readonly string[]) => void;
 }) {
   const [highlightOpen, setHighlightOpen] = useState(false);
   const [trackSelectOpen, setTrackSelectOpen] = useState(false);
@@ -67,24 +72,20 @@ export default function BrowserControls({
         </ThemeProvider>
       </Box>
       <HighlightDialog browserStore={browserStore} open={highlightOpen} onClose={() => setHighlightOpen(false)} />
-      <TrackSelect
-        trackCollections={collections}
-        useTrackStore={trackStore}
-        initialTrackIds={initialTrackIds}
-        defaultTrackIds={defaultTrackIds}
-        onCommittedTrackIds={onCommittedTrackIds}
-        maxTracks={maxTracks}
-        open={trackSelectOpen}
-        onClose={() => setTrackSelectOpen(false)}
-        title="Select Tracks"
-      />
-      <MohdSortDialog
-        trackInfoById={mohdTrackInfoById}
-        mohdOme={mohdOme}
-        trackStore={trackStore}
-        open={sortOpen}
-        onClose={() => setSortOpen(false)}
-      />
+      <Suspense fallback={<TracksLoading />}>
+        <TrackDialogs
+          trackStore={trackStore}
+          trackCollections={trackCollections}
+          mohdOme={mohdOme}
+          sessionStorageKey={sessionStorageKey}
+          defaultTrackIds={defaultTrackIds}
+          maxTracks={maxTracks}
+          trackSelectOpen={trackSelectOpen}
+          onTrackSelectClose={() => setTrackSelectOpen(false)}
+          sortOpen={sortOpen}
+          onSortClose={() => setSortOpen(false)}
+        />
+      </Suspense>
     </>
   );
 }

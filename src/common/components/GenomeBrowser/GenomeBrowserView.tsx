@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Stack, useMediaQuery } from "@mui/system";
 import { ScreenApolloWrapper } from "@/common/apollo/apollo-wrapper";
@@ -9,14 +9,13 @@ import DomainDisplay from "./_components/DomainDisplay";
 import { DEFAULT_BROWSER_STATE } from "./defaultBrowserState";
 import { REGION_PARAM, formatRegion, parseRegionParam } from "./regionParam";
 import {
-  MohdTooltipContext,
+  GENCODE_BASIC_TRACK_ID,
   RULER_TRACK_ID,
   TRACK_MODULES,
   createRulerTrack,
-  createTrackCollections,
+  loadTrackCollections,
   type MohdOme,
 } from "./tracks";
-import { loadTrackIds, saveTrackIds } from "./trackSelectStorage";
 
 const MAX_TRACKS = 30;
 
@@ -50,10 +49,6 @@ function Browser({
   mohdOme,
   regionParam,
 }: GenomeBrowserViewProps & { regionParam: string | null }) {
-  // Keep the collections stable: rebuilding the array re-parses every collection
-  // and can restart TrackSelect's initialization.
-  const { collections, mohdTrackInfoById, validTrackIds } = useMemo(() => createTrackCollections(mohdOme), [mohdOme]);
-
   const [useBrowserStore] = useState(() =>
     createBrowserStore({
       ...DEFAULT_BROWSER_STATE,
@@ -88,22 +83,12 @@ function Browser({
     createTrackStore({
       modules: TRACK_MODULES,
       tracks: [createRulerTrack()],
-      pinnedTrackIds: [RULER_TRACK_ID],
+      // The genes track holds none of the fields the sort dialog offers, so unpinned it would sort
+      // to the bottom every time. A pin outlasts the track being removed and added again, and people
+      // can unpin it from its settings.
+      pinnedTrackIds: [RULER_TRACK_ID, GENCODE_BASIC_TRACK_ID],
     })
   );
-
-  const [restoredTrackIds, setRestoredTrackIds] = useState<readonly string[] | undefined>(undefined);
-
-  // Restore the saved selection after mount. Reading sessionStorage while
-  // rendering would disagree with what the server rendered, so — as with the
-  // download tray — the restore has to land one paint late.
-  // react-doctor-disable-next-line react-doctor/rendering-hydration-no-flicker
-  useEffect(() => {
-    // Deliberate: a lazy useState initializer would read storage during render.
-    // react-doctor-disable-next-line react-hooks-js/set-state-in-effect
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setRestoredTrackIds(loadTrackIds(sessionStorageKey, validTrackIds, MAX_TRACKS));
-  }, [sessionStorageKey, validTrackIds]);
 
   const isMedium = useMediaQuery("(max-width:900px)");
   const isSmall = useMediaQuery("(max-width:600px)");
@@ -127,18 +112,15 @@ function Browser({
         <BrowserControls
           browserStore={useBrowserStore}
           trackStore={useTrackStore}
-          collections={collections}
-          mohdTrackInfoById={mohdTrackInfoById}
+          // The page's omes load after it does; the same promise on every render.
+          trackCollections={loadTrackCollections(mohdOme)}
           mohdOme={mohdOme}
-          initialTrackIds={restoredTrackIds}
+          sessionStorageKey={sessionStorageKey}
           defaultTrackIds={initialSelectedIds}
           maxTracks={MAX_TRACKS}
-          onCommittedTrackIds={(trackIds) => saveTrackIds(sessionStorageKey, trackIds)}
         />
         <DomainDisplay useBrowserStore={useBrowserStore} />
-        <MohdTooltipContext value={mohdTrackInfoById}>
-          <GenomeBrowser browserStore={useBrowserStore} trackStore={useTrackStore} />
-        </MohdTooltipContext>
+        <GenomeBrowser browserStore={useBrowserStore} trackStore={useTrackStore} />
       </Stack>
     </ScreenApolloWrapper>
   );

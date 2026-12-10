@@ -1,2 +1,5 @@
 # graphql-codegen output — formatting is owned by the generator, not by us
 src/common/types/generated/
+
+# Generated track collections - one track per line, written by scripts/buildMohdCatalog.mjs
+src/common/components/GenomeBrowser/tracks/collections/*.json

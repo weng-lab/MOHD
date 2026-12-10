@@ -1,113 +1,112 @@
-import { useMemo, useState } from "react";
-import type { TrackStoreInstance } from "@weng-lab/genomebrowser";
+import type { AnyTrackInstance, TrackCollection, TrackStoreInstance } from "@weng-lab/genomebrowser";
 import { TrackSortDialog, type TrackSortOption } from "@weng-lab/genomebrowser-ui";
 import { AGE_BIN_LABELS } from "@/common/ageBins";
 import { OmesList } from "@/common/types/globalTypes";
-import type { MohdOme, MohdTrackInfo } from "../tracks";
+import type { MohdOme } from "../tracks";
 
-type MohdSortOption = TrackSortOption<MohdTrackInfo>;
+/**
+ * Each option reads a MOHD track's metadata. Tracks without the field - the genes track, and samples
+ * the API records no age for - sort after the rest, in their current order.
+ */
 
 /** Cases first, then risk tiers from most to least, then controls, then those still pending; unlisted values follow. */
 const STATUS_ORDER = ["case", "high risk", "low risk", "control", "pending"];
 
-function rankIn(order: readonly string[], value: string) {
-  const index = order.indexOf(value);
+function textOf(track: AnyTrackInstance, field: string) {
+  const value = track.metadata?.[field];
+  return typeof value === "string" ? value : undefined;
+}
+
+/** A value's place in a fixed order, ignoring case; values outside it follow the listed ones. */
+function rankIn(order: readonly string[], value: string | undefined) {
+  if (value === undefined) return undefined;
+  const index = order.findIndex((listed) => listed.toLowerCase() === value.toLowerCase());
   return index === -1 ? order.length : index;
 }
 
-function compareByOme(a: MohdTrackInfo, b: MohdTrackInfo) {
-  return OmesList.indexOf(a.ome) - OmesList.indexOf(b.ome);
+function textOption(field: string): TrackSortOption {
+  return { id: field, label: field, value: (track) => textOf(track, field) };
 }
 
-const SAMPLE_ID_OPTION: MohdSortOption = {
-  id: "sampleId",
-  label: "Sample ID",
-  compare: (a, b) => a.sampleId.localeCompare(b.sampleId),
-};
-
-const FILE_TYPE_OPTION: MohdSortOption = {
-  id: "fileType",
-  label: "File Type",
-  // File types are ome-specific, so ordering by them means ordering by ome first
-  // and then by the file's position within that ome's display order.
-  compare: (a, b) => compareByOme(a, b) || a.fileRank - b.fileRank,
-};
-
-const OME_OPTION: MohdSortOption = { id: "ome", label: "Ome", compare: compareByOme };
-
-const STATUS_OPTION: MohdSortOption = {
-  id: "status",
-  label: "Status",
-  compare: (a, b) => rankIn(STATUS_ORDER, a.status) - rankIn(STATUS_ORDER, b.status),
-};
-
-const SITE_OPTION: MohdSortOption = { id: "site", label: "Site", compare: (a, b) => a.site.localeCompare(b.site) };
-
-// Alphabetical order already puts prefer_not_to_answer after female and male.
-const SEX_OPTION: MohdSortOption = { id: "sex", label: "Sex", compare: (a, b) => a.sex.localeCompare(b.sex) };
-
-const AGE_OPTION: MohdSortOption = {
-  id: "age",
-  label: "Age",
-  // Youngest first, by band; samples with no recorded age sort last.
-  compare: (a, b) => rankIn(AGE_BIN_LABELS, a.ageBin ?? "") - rankIn(AGE_BIN_LABELS, b.ageBin ?? ""),
-};
-
-const PROTOCOL_OPTION: MohdSortOption = {
-  id: "protocol",
-  label: "Protocol",
-  // Only ATAC samples record a protocol; tracks without one sort last.
-  compare: (a, b) => Number(!a.protocol) - Number(!b.protocol) || (a.protocol ?? "").localeCompare(b.protocol ?? ""),
-};
-
 /**
- * `defaults` are included in the sort until the user changes it; `all` adds the
- * options that start excluded. Options that can't separate a single ome's
- * tracks are left off that ome's browser.
+ * Each file type's place: by ome, in the order the site lists omes, then by the file's place within
+ * its ome. The collection lists every sample's files in their display order, so the order file types
+ * first appear in is that order.
  */
-function getSortOptions(mohdOme: MohdOme | undefined) {
-  const defaults = [SAMPLE_ID_OPTION, FILE_TYPE_OPTION, ...(mohdOme ? [] : [OME_OPTION])];
-  const extras = [
-    STATUS_OPTION,
-    SITE_OPTION,
-    SEX_OPTION,
-    AGE_OPTION,
-    ...(!mohdOme || mohdOme === "ATAC" ? [PROTOCOL_OPTION] : []),
-  ];
+function fileTypeRanks(collection: TrackCollection) {
+  const ranks = new Map<string, number>();
+  const filesPerOme = new Map<string, number>();
 
-  return { defaults, all: [...defaults, ...extras] };
+  for (const { metadata } of collection.tracks) {
+    const fileType = metadata?.Description;
+    const ome = metadata?.Ome;
+    if (typeof fileType !== "string" || typeof ome !== "string" || ranks.has(fileType)) continue;
+
+    const position = filesPerOme.get(ome) ?? 0;
+    filesPerOme.set(ome, position + 1);
+    // Fewer than a hundred files per ome, so the ome always outweighs the position.
+    ranks.set(fileType, rankIn(OmesList, ome)! * 100 + position);
+  }
+
+  return ranks;
+}
+
+const STATUS_OPTION: TrackSortOption = {
+  id: "Status",
+  label: "Status",
+  value: (track) => rankIn(STATUS_ORDER, textOf(track, "Status")),
+};
+
+const AGE_OPTION: TrackSortOption = {
+  id: "Age",
+  label: "Age",
+  // Youngest first, by band.
+  value: (track) => rankIn(AGE_BIN_LABELS, textOf(track, "Age")),
+};
+
+/** Options that can't separate a single ome's tracks are left off that ome's browser. */
+function getSortOptions(mohdOme: MohdOme | undefined, mohdCollection: TrackCollection): TrackSortOption[] {
+  const ranks = fileTypeRanks(mohdCollection);
+  const fileTypeOption: TrackSortOption = {
+    id: "File Type",
+    label: "File Type",
+    value: (track) => ranks.get(textOf(track, "Description") ?? ""),
+  };
+
+  return [
+    textOption("Sample ID"),
+    fileTypeOption,
+    // Alphabetical: ATAC, RNA, WGBS, the order the picker lists them in.
+    ...(mohdOme ? [] : [textOption("Ome")]),
+    STATUS_OPTION,
+    textOption("Site"),
+    // Alphabetical order already puts "Prefer no answer" after female and male.
+    textOption("Sex"),
+    AGE_OPTION,
+    // Only ATAC samples record a protocol.
+    ...(!mohdOme || mohdOme === "ATAC" ? [textOption("Protocol")] : []),
+  ];
 }
 
 export default function MohdSortDialog({
-  trackInfoById,
+  mohdCollection,
   trackStore,
   open,
   onClose,
   mohdOme,
 }: {
-  trackInfoById: Map<string, MohdTrackInfo>;
+  mohdCollection: TrackCollection;
   trackStore: TrackStoreInstance;
   open: boolean;
   onClose: () => void;
   mohdOme: MohdOme | undefined;
 }) {
-  const sortOptions = useMemo(() => getSortOptions(mohdOme), [mohdOme]);
-
-  // TrackSortDialog includes every option it mounts with and starts options added
-  // afterwards as excluded, so the extras are held back until it first opens.
-  const [hasOpened, setHasOpened] = useState(false);
-  if (open && !hasOpened) {
-    setHasOpened(true);
-  }
-
   return (
     <TrackSortDialog
       trackStore={trackStore}
       open={open}
       onClose={onClose}
-      options={hasOpened ? sortOptions.all : sortOptions.defaults}
-      // Only MOHD tracks have info, so every other track keeps its position.
-      getMetadata={(track) => trackInfoById.get(track.base.id)}
+      options={getSortOptions(mohdOme, mohdCollection)}
     />
   );
 }

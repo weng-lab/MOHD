@@ -1,10 +1,11 @@
+import type { TrackCollection } from "@weng-lab/genomebrowser";
 import { bigBedModule } from "@weng-lab/genomebrowser-tracks/bigbed";
 import { bigWigModule } from "@weng-lab/genomebrowser-tracks/bigwig";
 import { geneModule } from "@weng-lab/genomebrowser-tracks/gene";
 import { methylCModule } from "@weng-lab/genomebrowser-tracks/methylc";
 import { rulerModule } from "@weng-lab/genomebrowser-tracks/ruler";
 import { genesCollection } from "./genes";
-import { createMohdCatalog, type MohdOme } from "./mohd";
+import { loadMohdCollection, type MohdOme } from "./mohd";
 import { MohdMethylTooltip, MohdPeakTooltip, MohdSignalTooltip } from "./mohdTooltips";
 
 /**
@@ -39,26 +40,50 @@ export function createRulerTrack() {
   });
 }
 
-/** Collections offered in the Select Tracks dialog, optionally scoped to one ome. */
-export function createTrackCollections(mohdOme?: MohdOme) {
-  const mohd = createMohdCatalog(mohdOme);
-  const collections = [genesCollection, mohd.collection];
+export type TrackCollections = {
+  collections: TrackCollection[];
+  mohdCollection: TrackCollection;
+  /**
+   * Every qualified track ID these collections can resolve. TrackSelect
+   * rejects unknown IDs, so a restored selection has to be filtered against
+   * this before it is passed back in.
+   */
+  validTrackIds: ReadonlySet<string>;
+};
 
-  return {
-    collections,
-    mohdTrackInfoById: mohd.trackInfoById,
-    /**
-     * Every qualified track ID these collections can resolve. TrackSelect
-     * rejects unknown IDs, so a restored selection has to be filtered against
-     * this before it is passed back in.
-     */
-    validTrackIds: new Set(
-      collections.flatMap((collection) => collection.tracks.map((track) => `${collection.id}::${track.base.id}`))
-    ),
-  };
+const loading = new Map<MohdOme | "all", Promise<TrackCollections>>();
+
+/**
+ * Collections offered in the Select Tracks dialog, optionally scoped to one ome.
+ *
+ * Each scope loads once and every call returns the same promise, so a component
+ * can read it with `use` and TrackSelect keeps the same collections: rebuilding
+ * them re-parses every collection and can restart its initialization.
+ */
+export function loadTrackCollections(mohdOme?: MohdOme): Promise<TrackCollections> {
+  const key = mohdOme ?? "all";
+  const cached = loading.get(key);
+  if (cached) return cached;
+
+  const promise = loadMohdCollection(mohdOme).then((mohdCollection) => {
+    const collections = [genesCollection, mohdCollection];
+
+    return {
+      collections,
+      mohdCollection,
+      validTrackIds: new Set(
+        collections.flatMap((collection) => collection.tracks.map((track) => `${collection.id}::${track.base.id}`))
+      ),
+    };
+  });
+
+  // A load that failed, such as a chunk that didn't arrive, is tried again the next time the browser mounts.
+  promise.catch(() => loading.delete(key));
+  loading.set(key, promise);
+
+  return promise;
 }
 
 export { GENCODE_BASIC_TRACK_ID, genesCollection } from "./genes";
-export { MOHD_COLLECTION_ID, createMohdCatalog, qualifyMohdTrackId } from "./mohd";
-export type { MohdOme, MohdTrackInfo } from "./mohd";
-export { MohdTooltipContext } from "./mohdTooltipContext";
+export { MOHD_COLLECTION_ID, qualifyMohdTrackId } from "./mohd";
+export type { MohdOme } from "./mohd";
