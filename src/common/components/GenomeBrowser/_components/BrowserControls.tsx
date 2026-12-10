@@ -4,7 +4,7 @@ import { Box } from "@mui/material";
 import { createTheme, ThemeProvider, type Theme } from "@mui/material/styles";
 import type { BrowserStoreInstance, TrackCollection, TrackStoreInstance } from "@weng-lab/genomebrowser";
 import { ControlToolbar, HighlightDialog, TrackSelect } from "@weng-lab/genomebrowser-ui";
-import type { MohdOme, MohdTrackInfo } from "../tracks";
+import type { MohdOme } from "../tracks";
 import MohdSortDialog from "./MohdSortDialog";
 
 const ASSEMBLY = "GRCh38";
@@ -21,7 +21,7 @@ export default function BrowserControls({
   browserStore,
   trackStore,
   collections,
-  mohdTrackInfoById,
+  mohdCollection,
   mohdOme,
   initialTrackIds,
   defaultTrackIds,
@@ -31,7 +31,7 @@ export default function BrowserControls({
   browserStore: BrowserStoreInstance;
   trackStore: TrackStoreInstance;
   collections: TrackCollection[];
-  mohdTrackInfoById: Map<string, MohdTrackInfo>;
+  mohdCollection: TrackCollection;
   mohdOme: MohdOme | undefined;
   initialTrackIds: readonly string[] | undefined;
   defaultTrackIds: readonly string[];
@@ -79,7 +79,7 @@ export default function BrowserControls({
         title="Select Tracks"
       />
       <MohdSortDialog
-        trackInfoById={mohdTrackInfoById}
+        mohdCollection={mohdCollection}
         mohdOme={mohdOme}
         trackStore={trackStore}
         open={sortOpen}

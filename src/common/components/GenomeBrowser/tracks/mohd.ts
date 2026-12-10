@@ -151,17 +151,18 @@ function orderFiles(rawOme: string, files: readonly MohdFileSpec[]) {
   return [...files].sort((a, b) => rankOf(a) - rankOf(b) || a.suffix.localeCompare(b.suffix));
 }
 
+/** Keys are the grid's column labels, in column order; fields a sample lacks are left off. */
 function toMetadata(info: MohdTrackInfo) {
   return {
-    ome: info.ome,
-    site: info.site,
-    sampleId: info.sampleId,
-    protocol: info.protocol ?? null,
-    sex: info.sex,
-    status: info.status,
-    ageBin: info.ageBin ?? null,
-    description: info.description,
-    trackCategory: info.trackCategory,
+    Description: info.description,
+    "Track Type": info.trackCategory,
+    "Sample ID": info.sampleId,
+    Ome: info.ome,
+    Site: info.site,
+    ...(info.protocol ? { Protocol: info.protocol } : {}),
+    Sex: info.sex,
+    Status: info.status,
+    ...(info.ageBin ? { Age: info.ageBin } : {}),
   };
 }
 
@@ -276,34 +277,8 @@ function buildOmeTracks(data: MohdOmeData) {
   return data.samples.flatMap((sample) => files.map((file, index) => createFileTrack(data, sample, file, index)));
 }
 
-const MOHD_COLUMNS = [
-  { field: "description", label: "Description", width: 320 },
-  { field: "trackCategory", label: "Track Type", width: 140 },
-  { field: "sampleId", label: "Sample ID", width: 180 },
-  { field: "ome", label: "Ome", width: 100 },
-  { field: "site", label: "Site", width: 100 },
-  { field: "protocol", label: "Protocol", width: 160 },
-  { field: "sex", label: "Sex", width: 120 },
-  { field: "status", label: "Status", width: 120 },
-  { field: "ageBin", label: "Age", width: 100 },
-];
-
-const MOHD_VIEWS = [
-  {
-    id: "ome",
-    label: "Ome",
-    columns: MOHD_COLUMNS,
-    grouping: ["ome", "site", "sampleId"],
-    leaf: "description",
-  },
-  {
-    id: "site",
-    label: "Site",
-    columns: MOHD_COLUMNS,
-    grouping: ["site", "ome", "sampleId"],
-    leaf: "description",
-  },
-];
+/** Site first is a regroup away in the dialog's Group by field. */
+const MOHD_GROUPING = ["Ome", "Site", "Sample ID"];
 
 export type MohdCatalog = {
   collection: TrackCollection;
@@ -324,11 +299,12 @@ export function createMohdCatalog(ome?: MohdOme): MohdCatalog {
 
   return {
     collection: {
+      version: 1,
       assembly: hg38.id,
       id: MOHD_COLLECTION_ID,
       label: "MOHD",
       description: "Public MOHD signal, methylation, and annotation tracks.",
-      views: MOHD_VIEWS,
+      grouping: MOHD_GROUPING,
       tracks: built.map(({ track }) => track),
     },
     trackInfoById: new Map(built.map(({ info }) => [info.id, info])),

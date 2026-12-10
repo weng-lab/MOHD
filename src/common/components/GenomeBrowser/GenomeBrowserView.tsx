@@ -9,6 +9,7 @@ import DomainDisplay from "./_components/DomainDisplay";
 import { DEFAULT_BROWSER_STATE } from "./defaultBrowserState";
 import { REGION_PARAM, formatRegion, parseRegionParam } from "./regionParam";
 import {
+  GENCODE_BASIC_TRACK_ID,
   MohdTooltipContext,
   RULER_TRACK_ID,
   TRACK_MODULES,
@@ -52,7 +53,10 @@ function Browser({
 }: GenomeBrowserViewProps & { regionParam: string | null }) {
   // Keep the collections stable: rebuilding the array re-parses every collection
   // and can restart TrackSelect's initialization.
-  const { collections, mohdTrackInfoById, validTrackIds } = useMemo(() => createTrackCollections(mohdOme), [mohdOme]);
+  const { collections, mohdCollection, mohdTrackInfoById, validTrackIds } = useMemo(
+    () => createTrackCollections(mohdOme),
+    [mohdOme]
+  );
 
   const [useBrowserStore] = useState(() =>
     createBrowserStore({
@@ -88,7 +92,10 @@ function Browser({
     createTrackStore({
       modules: TRACK_MODULES,
       tracks: [createRulerTrack()],
-      pinnedTrackIds: [RULER_TRACK_ID],
+      // The genes track holds none of the fields the sort dialog offers, so unpinned it would sort
+      // to the bottom every time. A pin outlasts the track being removed and added again, and people
+      // can unpin it from its settings.
+      pinnedTrackIds: [RULER_TRACK_ID, GENCODE_BASIC_TRACK_ID],
     })
   );
 
@@ -128,7 +135,7 @@ function Browser({
           browserStore={useBrowserStore}
           trackStore={useTrackStore}
           collections={collections}
-          mohdTrackInfoById={mohdTrackInfoById}
+          mohdCollection={mohdCollection}
           mohdOme={mohdOme}
           initialTrackIds={restoredTrackIds}
           defaultTrackIds={initialSelectedIds}

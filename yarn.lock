@@ -3787,37 +3787,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@weng-lab/genomebrowser-tracks@npm:2.0.0":
-  version: 2.0.0
-  resolution: "@weng-lab/genomebrowser-tracks@npm:2.0.0"
+"@weng-lab/genomebrowser-tracks@npm:3.0.0-alpha.0":
+  version: 3.0.0-alpha.0
+  resolution: "@weng-lab/genomebrowser-tracks@npm:3.0.0-alpha.0"
   dependencies:
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@weng-lab/genomic-reader": "npm:^2.0.0"
+    "@weng-lab/genomic-reader": "npm:^2.1.0-alpha.0"
     react-colorful: "npm:^5.8.0"
     zod: "npm:^4.4.3"
   peerDependencies:
     "@emotion/react": ^11.0.0
     "@emotion/styled": ^11.0.0
     "@mui/material": ^7.0.0
-    "@weng-lab/genomebrowser": ^2.0.0
+    "@weng-lab/genomebrowser": ^3.0.0-alpha.0
     react: ^19.2.0
     react-dom: ^19.2.0
-  checksum: 10c0/5e1d453bda26be5aae71662256becbd8f15ab8ff3be734ce31d06e6c8317d46e68705d36ac35581d8849cd3783a81259a2ba1df8d452599a7b56d01282d15f07
+  checksum: 10c0/0870ea3fbdbe560547fcfbd9d0c50b2aa4ae68cba0281260a82c62a533e583d93b1837f9a666dbae55141e27fda6c5e94db4955774444f91d4367aa444c7aa2c
   languageName: node
   linkType: hard
 
-"@weng-lab/genomebrowser-ui@npm:2.1.0":
-  version: 2.1.0
-  resolution: "@weng-lab/genomebrowser-ui@npm:2.1.0"
+"@weng-lab/genomebrowser-ui@npm:3.0.0-alpha.0":
+  version: 3.0.0-alpha.0
+  resolution: "@weng-lab/genomebrowser-ui@npm:3.0.0-alpha.0"
   dependencies:
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/modifiers": "npm:^9.0.0"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@weng-lab/genomebrowser": "npm:^2.0.0"
-    "@weng-lab/genomic-reader": "npm:^2.0.0"
+    "@weng-lab/genomebrowser": "npm:^3.0.0-alpha.0"
+    "@weng-lab/genomic-reader": "npm:^2.1.0-alpha.0"
     zod: "npm:^4.4.3"
   peerDependencies:
     "@emotion/react": ^11.0.0
@@ -3827,37 +3827,40 @@ __metadata:
     "@mui/x-data-grid-premium": ^8.0.0
     "@mui/x-license": ^8.0.0
     "@mui/x-tree-view": ^8.0.0
-    "@weng-lab/ui-components": ^3.1.4
+    "@weng-lab/ui-components": ^3.1.4 || ^4.0.0
     react: ^19.2.0
     react-dom: ^19.2.0
-  checksum: 10c0/0e39f5f44999abd3072c93dd07554c341690a615f9c4f56ad48472989a23ed394bebd5375b279cf91dccf296a80efa84210f13017b0c0aebd1f3cce610e26e8f
+  checksum: 10c0/7a6a7973d24c385783e92ae7abae40150c6da6f301822496ee3550913d80b381901b1cb70d20202be82cf1066aed3a2fb001db3a8465a5d16a90933804d66abf
   languageName: node
   linkType: hard
 
-"@weng-lab/genomebrowser@npm:2.0.0, @weng-lab/genomebrowser@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@weng-lab/genomebrowser@npm:2.0.0"
+"@weng-lab/genomebrowser@npm:3.0.0-alpha.0, @weng-lab/genomebrowser@npm:^3.0.0-alpha.0":
+  version: 3.0.0-alpha.0
+  resolution: "@weng-lab/genomebrowser@npm:3.0.0-alpha.0"
   dependencies:
     jiti: "npm:^2.6.2"
     zod: "npm:^4.4.3"
-    zustand: "npm:5.0.13"
+    zustand: "npm:5.0.15"
   peerDependencies:
+    "@emotion/react": ^11.0.0
+    "@emotion/styled": ^11.0.0
+    "@mui/material": ^7.0.0
     react: ^19.2.0
     react-dom: ^19.2.0
   bin:
     genomebrowser: dist/cli.js
-  checksum: 10c0/96f6c783e4f826dfae052a3802e56a51867a587e7ff9bca3e1cc52c1bb2f82a7e83a842917848b1692007011f507219bcbafc0d33395103189218aa625076abc
+  checksum: 10c0/ce0edd140a074fe2532c1a2b48cd0018cf186869ec6fcf82605b79a5a1e8a0ad6ca6666eec955171bfcf764b1ec80e4758893f46fee70a92b88d81ea4dc5f690
   languageName: node
   linkType: hard
 
-"@weng-lab/genomic-reader@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@weng-lab/genomic-reader@npm:2.0.0"
+"@weng-lab/genomic-reader@npm:^2.1.0-alpha.0":
+  version: 2.1.0-alpha.0
+  resolution: "@weng-lab/genomic-reader@npm:2.1.0-alpha.0"
   dependencies:
-    fflate: "npm:^0.8.2"
+    fflate: "npm:^0.8.3"
   peerDependencies:
     zod: ^4.0.0
-  checksum: 10c0/18565f76c30c6d3118cb175ba99c592f520bf9431eed2583855e417dc6585791e15f1755c0b737307f89709fd0206f5d4fe508e97e4d762ebd8254c739992cd6
+  checksum: 10c0/7f42fea10aa5d3b85baaa4f9ab2a3fd594c62189076e298eb7d3ba00e6695cd6194a6582b073622f0ab3f0666b5a0653980e59514a4959c9457bba55427456af
   languageName: node
   linkType: hard
 
@@ -6183,10 +6186,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fflate@npm:^0.8.2":
-  version: 0.8.3
-  resolution: "fflate@npm:0.8.3"
-  checksum: 10c0/eab181ca37f5348ae76d4b6f840e0026e30220e33153289ac942222d8b9638237d486507dbcc09878d724095bd354993a2ee48bbee99c8f2c6440d4448719aa7
+"fflate@npm:^0.8.3":
+  version: 0.8.4
+  resolution: "fflate@npm:0.8.4"
+  checksum: 10c0/3153e13bf21afc3456eead0e895d12d964bfd89e36e67e2be1fb4197835b0618ef4f606049b4b712cc88aaada1175806d9821d7853adfc9cc8e7bc5e6a24e815
   languageName: node
   linkType: hard
 
@@ -7816,9 +7819,9 @@ __metadata:
     "@typescript-eslint/parser": "npm:^8.58.0"
     "@vercel/analytics": "npm:^2.0.1"
     "@visx/visx": "npm:^4"
-    "@weng-lab/genomebrowser": "npm:2.0.0"
-    "@weng-lab/genomebrowser-tracks": "npm:2.0.0"
-    "@weng-lab/genomebrowser-ui": "npm:2.1.0"
+    "@weng-lab/genomebrowser": "npm:3.0.0-alpha.0"
+    "@weng-lab/genomebrowser-tracks": "npm:3.0.0-alpha.0"
+    "@weng-lab/genomebrowser-ui": "npm:3.0.0-alpha.0"
     "@weng-lab/ui-components": "npm:4.4.0"
     "@weng-lab/visualization": "npm:3.4.0"
     babel-plugin-react-compiler: "npm:1.0.0"
@@ -10222,9 +10225,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zustand@npm:5.0.13":
-  version: 5.0.13
-  resolution: "zustand@npm:5.0.13"
+"zustand@npm:5.0.15":
+  version: 5.0.15
+  resolution: "zustand@npm:5.0.15"
   peerDependencies:
     "@types/react": ">=18.0.0"
     immer: ">=9.0.6"
@@ -10239,6 +10242,6 @@ __metadata:
       optional: true
     use-sync-external-store:
       optional: true
-  checksum: 10c0/e4e76af1c324c797e3cc6ef094cb15c5884ca6713697140c2be292b2c612f5445fa21d222671b97797a4376154cac14a140f05728f0ac17b4b9e10f45e0ff29e
+  checksum: 10c0/ed3a883950a8c22d98e8c72cef103af18043ce66b45faf218ad20ccc8ee29716aacfc6b0a3e783b2152ea38b7663f3982bb6bf2b13ce3df692b05276446afa04
   languageName: node
   linkType: hard

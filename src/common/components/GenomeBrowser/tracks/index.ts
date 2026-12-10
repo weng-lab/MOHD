@@ -46,6 +46,7 @@ export function createTrackCollections(mohdOme?: MohdOme) {
 
   return {
     collections,
+    mohdCollection: mohd.collection,
     mohdTrackInfoById: mohd.trackInfoById,
     /**
      * Every qualified track ID these collections can resolve. TrackSelect
